@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام إدارة المصنع - الإصدار السادس عشر (تحويل الوحدات والمخزون السالب)</title>
+    <title>نظام إدارة المصنع - الإصدار السابع عشر (الوحدات الموحدة والمخزون السالب)</title>
     <style>
         :root {
             --primary: #1a252f; --secondary: #2c3e50; --accent: #2980b9;
@@ -177,11 +177,11 @@
     <!-- واجهة المدير الكاملة -->
     <div id="app-container">
         <div class="sidebar no-print">
-            <h2>إدارة المصنع V16</h2>
+            <h2>إدارة المصنع V17</h2>
             <button class="nav-btn active" data-target="inventory">أرصدة المخزون</button>
             <button class="nav-btn" data-target="adjustments">تسويات الجرد والهدر</button>
             <button class="nav-btn" data-target="raw-materials">المواد الأولية</button>
-            <button class="nav-btn" data-target="products">المنتجات وتحويل الوحدات</button>
+            <button class="nav-btn" data-target="products">المنتجات والوحدات</button>
             <button class="nav-btn" data-target="purchases">فواتير المشتريات</button>
             <button class="nav-btn" data-target="sales">فواتير المبيعات والأسعار</button>
             <button class="nav-btn" data-target="manufacturing">أوامر التصنيع</button>
@@ -272,6 +272,7 @@
             <!-- المواد الأولية -->
             <div id="raw-materials" class="section">
                 <h3>تعريف المواد الأولية</h3>
+                <p style="color:var(--secondary); margin-top:-5px; margin-bottom:15px;">وحدات الشراء والتصنيع تُقرأ من قائمة الوحدات الموحدة (تقدر تضيف أو تعدل من قسم <strong>المنتجات والوحدات</strong>).</p>
                 <form onsubmit="addRawMaterial(event)">
                     <div class="form-group">
                         <div><label>اسم المادة</label><input type="text" id="rm-name" required></div>
@@ -288,11 +289,11 @@
                 <div id="pag-rm" class="pagination"></div>
             </div>
 
-            <!-- المنتجات وتحويل الوحدات -->
+            <!-- المنتجات والوحدات الموحدة -->
             <div id="products" class="section">
                 <div class="tab-buttons">
                     <button class="btn btn-outline active" id="tab-prd-list-btn" onclick="toggleProductTab('list')">المنتجات والوصفات</button>
-                    <button class="btn btn-outline" id="tab-prd-units-btn" onclick="toggleProductTab('units')">تحويل الوحدات ووحدات البيع</button>
+                    <button class="btn btn-outline" id="tab-prd-units-btn" onclick="toggleProductTab('units')">الوحدات الموحدة وتحويل المنتجات</button>
                 </div>
 
                 <!-- التبويب الفرعي 1: المنتجات والوصفات -->
@@ -301,12 +302,12 @@
                     <form onsubmit="addProduct(event)">
                         <div class="form-group">
                             <div><label>اسم المنتج الجاهز</label><input type="text" id="prd-name" required></div>
-                            <div><label>وحدة التصنيع</label><select id="prd-unit" onchange="updatePrdConversionPreview()"></select></div>
-                            <div><label>وحدة البيع (من القائمة الخاصة)</label><select id="prd-sell-unit" onchange="updatePrdConversionPreview()"></select></div>
+                            <div><label>وحدة التصنيع (من القائمة الموحدة)</label><select id="prd-unit" onchange="updatePrdConversionPreview()"></select></div>
+                            <div><label>وحدة البيع (من القائمة الموحدة)</label><select id="prd-sell-unit" onchange="updatePrdConversionPreview()"></select></div>
                             <div><label>معامل التحويل (1 وحدة تصنيع = ؟ وحدة بيع)</label><input type="number" step="any" min="0.0001" id="prd-sell-factor" value="1" oninput="updatePrdConversionPreview()" required></div>
                             <div><label>سعر البيع (لوحدة البيع)</label><input type="number" step="any" id="prd-price" value="1" required></div>
                         </div>
-                        <div id="prd-conv-preview" class="conversion-hint">1 كرتون = 1 درزن (البيع يتم بوحدة البيع فقط)</div>
+                        <div id="prd-conv-preview" class="conversion-hint">المعادلة: 1 = 1</div>
                         <div class="draft-box">
                             <h4>مكونات التصنيع (لوحدة التصنيع الواحدة):</h4>
                             <div id="recipe-container"></div>
@@ -321,22 +322,22 @@
                     <div id="pag-prd" class="pagination"></div>
                 </div>
 
-                <!-- التبويب الفرعي 2: تحويل الوحدات ووحدات البيع -->
+                <!-- التبويب الفرعي 2: الوحدات الموحدة وتحويل المنتجات -->
                 <div id="view-prd-units" style="display: none;">
-                    <h3>1. قائمة وحدات البيع الخاصة</h3>
-                    <p style="color:var(--secondary);">أضف وحدات البيع الخاصة بك (مثل: درزن، حبة، علبة، شدة...) لاختيارها عند تحويل وحدات المنتجات.</p>
-                    <form onsubmit="addSellUnit(event)" class="form-row">
+                    <h3>1. قائمة الوحدات الموحدة (تصنيع / بيع / مواد أولية)</h3>
+                    <p style="color:var(--secondary);">أي وحدة تضيفها هنا تتوفر مباشرة في التصنيع والبيع والمواد الأولية. وتعديل اسمها يحدّثها تلقائياً في كل الأصناف المرتبطة.</p>
+                    <form onsubmit="addUnit(event)" class="form-row">
                         <div>
-                            <label>اسم وحدة البيع الجديدة</label>
-                            <input type="text" id="new-sell-unit-name" placeholder="مثال: درزن" required>
+                            <label>اسم الوحدة الجديدة</label>
+                            <input type="text" id="new-unit-name" placeholder="مثال: درزن، شدة، طقم..." required>
                         </div>
                         <div style="flex:0;">
-                            <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+ إضافة وحدة بيع</button>
+                            <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+ إضافة وحدة</button>
                         </div>
                     </form>
                     <table>
-                        <thead><tr><th>اسم وحدة البيع</th><th style="width:180px;">إجراءات</th></tr></thead>
-                        <tbody id="table-sell-units"></tbody>
+                        <thead><tr><th>اسم الوحدة</th><th>الاستخدام الحالي</th><th style="width:180px;">إجراءات</th></tr></thead>
+                        <tbody id="table-units"></tbody>
                     </table>
 
                     <h3 class="mt-3">2. تحويل الوحدة من وحدة التصنيع إلى وحدة البيع للمنتجات</h3>
@@ -567,14 +568,14 @@
         </div>
     </div>
 
-    <!-- تعديل وحدة بيع -->
-    <div id="modal-edit-sell-unit" class="modal no-print">
+    <!-- تعديل وحدة من القائمة الموحدة -->
+    <div id="modal-edit-unit" class="modal no-print">
         <div class="modal-content" style="max-width:450px;">
-            <div class="modal-header"><h3>تعديل اسم وحدة البيع</h3><button class="btn btn-danger btn-sm" onclick="closeModal('modal-edit-sell-unit')">إغلاق</button></div>
-            <form onsubmit="saveEditSellUnit(event)">
-                <input type="hidden" id="edit-sell-unit-old">
+            <div class="modal-header"><h3>تعديل اسم الوحدة</h3><button class="btn btn-danger btn-sm" onclick="closeModal('modal-edit-unit')">إغلاق</button></div>
+            <form onsubmit="saveEditUnit(event)">
+                <input type="hidden" id="edit-unit-idx">
                 <div class="form-group">
-                    <div><label>اسم وحدة البيع</label><input type="text" id="edit-sell-unit-new" required></div>
+                    <div><label>الاسم الجديد للوحدة</label><input type="text" id="edit-unit-new" required></div>
                 </div>
                 <button type="submit" class="btn btn-success" style="width:100%;">حفظ التعديل</button>
             </form>
@@ -612,15 +613,26 @@
 
     <script>
         const FIREBASE_URL = 'https://factory-917b1-default-rtdb.europe-west1.firebasedatabase.app/factoryDB.json';
-        const defaultUnits = ['KG', 'g', 'L', 'ml', 'كرتون', 'سبت', 'حبة', 'ربطة', 'قطعة', 'كيس', 'خيشة', 'علبة', 'تنكة'];
-        const defaultSellUnitsInit = ['حبة', 'درزن', 'كرتون', 'علبة', 'ربطة', 'قطعة'];
+        const defaultUnitsInit = ['KG', 'g', 'L', 'ml', 'كرتون', 'سبت', 'حبة', 'درزن', 'ربطة', 'قطعة', 'كيس', 'خيشة', 'علبة', 'تنكة'];
         const ADMIN_CODE = '5856';
         
-        let db = { rawMaterials: [], products: [], purchases: [], sales: [], manufacturing: [], adjustments: [], wastage: [], branches: [], users: [], sellUnits: [...defaultSellUnitsInit] };
+        let db = { rawMaterials: [], products: [], purchases: [], sales: [], manufacturing: [], adjustments: [], wastage: [], branches: [], users: [], units: [...defaultUnitsInit] };
         const ITEMS_PER_PAGE = 10;
         let pState = { rm: 1, prd: 1, pur: 1, sal: 1, mfg: 1, invRm: 1, invPrd: 1, adj: 1, wst: 1 };
         let draftPur = [], draftSal = [], draftMfg = [], draftAdj = [], draftWst = [], draftPortal = [];
         let currentSession = null;
+
+        const escHtml = (str) => String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[ch]));
+
+        function setSelectOptions(id, html, keepValue = true) {
+            const el = document.getElementById(id);
+            if(!el) return;
+            const prev = el.value;
+            el.innerHTML = html;
+            if(keepValue && prev && Array.from(el.options).some(o => o.value === prev)) {
+                el.value = prev;
+            }
+        }
 
         async function fetchDB() {
             document.getElementById('cloud-loader').style.display = 'flex';
@@ -637,13 +649,33 @@
                     db.wastage = data.wastage || [];
                     db.branches = data.branches || [];
                     db.users = data.users || [];
-                    db.sellUnits = (Array.isArray(data.sellUnits) && data.sellUnits.length > 0) ? data.sellUnits : [...defaultSellUnitsInit];
+
+                    // توحيد القائمة: إذا سبق وتم حفظ db.units يعتمدها، وإلا يدمج القائمة الافتراضية مع sellUnits القديمة
+                    if(Array.isArray(data.units) && data.units.length > 0) {
+                        db.units = [...new Set(data.units.map(u => String(u).trim()).filter(Boolean))];
+                    } else {
+                        const merged = [...defaultUnitsInit];
+                        if(Array.isArray(data.sellUnits)) {
+                            data.sellUnits.forEach(u => {
+                                const clean = String(u).trim();
+                                if(clean && !merged.includes(clean)) merged.push(clean);
+                            });
+                        }
+                        db.units = merged;
+                    }
+
+                    // ضمان وجود أي وحدة مستخدمة فعلياً في المواد الأولية أو المنتجات
+                    db.rawMaterials.forEach(r => {
+                        if(r.pUnit && !db.units.includes(r.pUnit)) db.units.push(r.pUnit);
+                        if(r.mUnit && !db.units.includes(r.mUnit)) db.units.push(r.mUnit);
+                    });
 
                     db.products.forEach(p => { 
                         if(!p.unit) p.unit = 'حبة';
                         if(!p.sellUnit) p.sellUnit = p.unit;
                         if(!p.sellFactor || isNaN(p.sellFactor) || p.sellFactor <= 0) p.sellFactor = 1;
-                        if(!db.sellUnits.includes(p.sellUnit)) db.sellUnits.push(p.sellUnit);
+                        if(!db.units.includes(p.unit)) db.units.push(p.unit);
+                        if(!db.units.includes(p.sellUnit)) db.units.push(p.sellUnit);
                         if(p.sellPrice === undefined || p.sellPrice === null || isNaN(p.sellPrice)) p.sellPrice = 1;
                     });
                 }
@@ -678,7 +710,7 @@
 
             if(code === ADMIN_CODE) {
                 currentSession = { role: 'admin', name: 'المدير العام' };
-                sessionStorage.setItem('factorySession_V16', JSON.stringify(currentSession));
+                sessionStorage.setItem('factorySession_V17', JSON.stringify(currentSession));
                 grantAccess();
                 return;
             }
@@ -686,7 +718,7 @@
             const matchedUser = db.users.find(u => String(u.code).trim() === code);
             if(matchedUser) {
                 currentSession = { role: 'user', id: matchedUser.id, name: matchedUser.name };
-                sessionStorage.setItem('factorySession_V16', JSON.stringify(currentSession));
+                sessionStorage.setItem('factorySession_V17', JSON.stringify(currentSession));
                 grantAccess();
             } else {
                 document.getElementById('login-error').style.display = 'block';
@@ -709,12 +741,12 @@
         }
 
         function logout() {
-            sessionStorage.removeItem('factorySession_V16');
+            sessionStorage.removeItem('factorySession_V17');
             location.reload();
         }
 
         window.onload = async () => {
-            const saved = sessionStorage.getItem('factorySession_V16');
+            const saved = sessionStorage.getItem('factorySession_V17');
             if(saved) {
                 currentSession = JSON.parse(saved);
                 await fetchDB();
@@ -779,47 +811,45 @@
         }
 
         function initDropdowns() {
-            const unitOpts = defaultUnits.map(u => `<option value="${u}">${u}</option>`).join('');
-            const sellUnitOpts = db.sellUnits.map(u => `<option value="${u}">${u}</option>`).join('');
+            // كل القوائم (مواد أولية، تصنيع، بيع) تقرأ من القائمة الموحدة db.units
+            const unitOpts = db.units.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
 
-            document.getElementById('rm-punit').innerHTML = unitOpts;
-            document.getElementById('rm-munit').innerHTML = unitOpts;
-            document.getElementById('edit-rm-punit').innerHTML = unitOpts;
-            document.getElementById('edit-rm-munit').innerHTML = unitOpts;
-            document.getElementById('prd-unit').innerHTML = unitOpts;
-            document.getElementById('edit-prd-unit').innerHTML = unitOpts;
-
-            document.getElementById('prd-sell-unit').innerHTML = sellUnitOpts;
-            document.getElementById('edit-prd-sell-unit').innerHTML = sellUnitOpts;
+            setSelectOptions('rm-punit', unitOpts);
+            setSelectOptions('rm-munit', unitOpts);
+            setSelectOptions('edit-rm-punit', unitOpts);
+            setSelectOptions('edit-rm-munit', unitOpts);
+            setSelectOptions('prd-unit', unitOpts);
+            setSelectOptions('edit-prd-unit', unitOpts);
+            setSelectOptions('prd-sell-unit', unitOpts);
+            setSelectOptions('edit-prd-sell-unit', unitOpts);
             
-            document.getElementById('pur-rm').innerHTML = db.rawMaterials.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+            setSelectOptions('pur-rm', db.rawMaterials.map(r => `<option value="${escHtml(r.id)}">${escHtml(r.name)}</option>`).join(''));
 
-            // قوائم البيع وطلبات الفروع تعرض الرصيد بوحدة البيع الجديدة فقط
+            // قوائم البيع وطلبات الفروع تعرض الرصيد بوحدة البيع فقط
             const salPrdOpts = db.products.map(p => {
                 const factor = p.sellFactor || 1;
                 const sUnit = p.sellUnit || p.unit;
                 const availSell = p.stock * factor;
-                return `<option value="${p.id}">${p.name} (متوفر: ${availSell.toFixed(2)} ${sUnit})</option>`;
+                return `<option value="${escHtml(p.id)}">${escHtml(p.name)} (متوفر: ${availSell.toFixed(2)} ${escHtml(sUnit)})</option>`;
             }).join('');
-            document.getElementById('sal-prd').innerHTML = salPrdOpts; 
-            document.getElementById('portal-prd').innerHTML = salPrdOpts;
+            setSelectOptions('sal-prd', salPrdOpts); 
+            setSelectOptions('portal-prd', salPrdOpts);
 
             // قائمة التصنيع تعرض الرصيد بوحدة التصنيع
-            const mfgPrdOpts = db.products.map(p => `<option value="${p.id}">${p.name} (متوفر: ${p.stock.toFixed(2)} ${p.unit})</option>`).join('');
-            document.getElementById('mfg-prd').innerHTML = mfgPrdOpts;
+            const mfgPrdOpts = db.products.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.name)} (متوفر: ${p.stock.toFixed(2)} ${escHtml(p.unit)})</option>`).join('');
+            setSelectOptions('mfg-prd', mfgPrdOpts);
 
-            const branchOpts = db.branches.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
-            document.getElementById('portal-branch').innerHTML = branchOpts || '<option value="">-- لا توجد فروع مضافة --</option>';
-            document.getElementById('sal-branch').innerHTML = `<option value="مبيعات مباشرة">مبيعات مباشرة</option>` + branchOpts;
+            const branchOpts = db.branches.map(b => `<option value="${escHtml(b.name)}">${escHtml(b.name)}</option>`).join('');
+            setSelectOptions('portal-branch', branchOpts || '<option value="">-- لا توجد فروع مضافة --</option>');
+            setSelectOptions('sal-branch', `<option value="مبيعات مباشرة">مبيعات مباشرة</option>` + branchOpts);
             
             updatePurUnit(); updateSalUnit(); updateMfgUnit(); updateAdjItemSelect(); updateWstItemSelect(); updatePortalUnit(); updatePrdConversionPreview();
         }
 
         function updatePurUnit() {
             const rm = db.rawMaterials.find(r => r.id === document.getElementById('pur-rm').value);
-            const select = document.getElementById('pur-unit');
-            if(rm) select.innerHTML = `<option value="PUNIT">${rm.pUnit} (شراء)</option><option value="MUNIT">${rm.mUnit} (تصنيع)</option>`;
-            else select.innerHTML = '';
+            if(rm) setSelectOptions('pur-unit', `<option value="PUNIT">${escHtml(rm.pUnit)} (شراء)</option><option value="MUNIT">${escHtml(rm.mUnit)} (تصنيع)</option>`);
+            else setSelectOptions('pur-unit', '', false);
         }
         function updateSalUnit() { 
             const prd = db.products.find(p => p.id === document.getElementById('sal-prd').value); 
@@ -844,61 +874,86 @@
             if(prd) document.getElementById('portal-unit-label').innerText = prd.sellUnit || prd.unit; 
         }
 
-        // --- إدارة قائمة وحدات البيع الخاصة وتحويل الوحدات ---
-        function addSellUnit(e) {
+        // --- إدارة القائمة الموحدة للوحدات وتحويل الوحدات ---
+        function addUnit(e) {
             e.preventDefault();
-            const name = document.getElementById('new-sell-unit-name').value.trim();
+            const name = document.getElementById('new-unit-name').value.trim();
             if(!name) return;
-            if(db.sellUnits.includes(name)) return alert('هذه الوحدة مضافة مسبقاً!');
-            db.sellUnits.push(name);
+            if(db.units.includes(name)) return alert('هذه الوحدة مضافة مسبقاً!');
+            db.units.push(name);
             e.target.reset();
             saveDB();
         }
 
-        function openEditSellUnit(unitName) {
-            document.getElementById('edit-sell-unit-old').value = unitName;
-            document.getElementById('edit-sell-unit-new').value = unitName;
-            document.getElementById('modal-edit-sell-unit').style.display = 'flex';
+        function openEditUnit(idx) {
+            const unitName = db.units[idx];
+            if(unitName === undefined) return;
+            document.getElementById('edit-unit-idx').value = idx;
+            document.getElementById('edit-unit-new').value = unitName;
+            document.getElementById('modal-edit-unit').style.display = 'flex';
         }
 
-        function saveEditSellUnit(e) {
+        function saveEditUnit(e) {
             e.preventDefault();
-            const oldName = document.getElementById('edit-sell-unit-old').value;
-            const newName = document.getElementById('edit-sell-unit-new').value.trim();
-            if(!newName) return;
-            if(oldName !== newName && db.sellUnits.includes(newName)) return alert('اسم الوحدة موجود مسبقاً!');
+            const idx = parseInt(document.getElementById('edit-unit-idx').value, 10);
+            const oldName = db.units[idx];
+            const newName = document.getElementById('edit-unit-new').value.trim();
+            if(oldName === undefined || !newName) return;
+            if(oldName !== newName && db.units.includes(newName)) return alert('اسم الوحدة موجود مسبقاً!');
 
-            const idx = db.sellUnits.indexOf(oldName);
-            if(idx !== -1) db.sellUnits[idx] = newName;
-            db.products.forEach(p => { if(p.sellUnit === oldName) p.sellUnit = newName; });
-            closeModal('modal-edit-sell-unit');
+            db.units[idx] = newName;
+            db.products.forEach(p => {
+                if(p.unit === oldName) p.unit = newName;
+                if(p.sellUnit === oldName) p.sellUnit = newName;
+            });
+            db.rawMaterials.forEach(r => {
+                if(r.pUnit === oldName) r.pUnit = newName;
+                if(r.mUnit === oldName) r.mUnit = newName;
+            });
+            // تحديث المسودات المفتوحة لو كان فيها نفس الوحدة
+            draftPur.forEach(d => { if(d.unitEntered === oldName) d.unitEntered = newName; });
+            draftSal.forEach(d => { if(d.unit === oldName) d.unit = newName; if(d.mfgUnit === oldName) d.mfgUnit = newName; });
+            draftMfg.forEach(d => { if(d.unit === oldName) d.unit = newName; });
+            draftAdj.forEach(d => { if(d.unitEntered === oldName) d.unitEntered = newName; });
+            draftWst.forEach(d => { if(d.unitEntered === oldName) d.unitEntered = newName; });
+            draftPortal.forEach(d => { if(d.unit === oldName) d.unit = newName; if(d.mfgUnit === oldName) d.mfgUnit = newName; });
+
+            closeModal('modal-edit-unit');
             saveDB();
         }
 
-        function deleteSellUnit(unitName) {
-            const usedIn = db.products.filter(p => (p.sellUnit || p.unit) === unitName);
-            if(usedIn.length > 0) {
-                return alert(`لا يمكن حذف الوحدة "${unitName}" لأنها مستخدمة في ${usedIn.length} منتج.`);
+        function deleteUnit(idx) {
+            const unitName = db.units[idx];
+            if(unitName === undefined) return;
+            if(db.units.length <= 1) return alert('لا يمكن حذف آخر وحدة في النظام.');
+
+            const usedInPrd = db.products.filter(p => p.unit === unitName || (p.sellUnit || p.unit) === unitName).length;
+            const usedInRm = db.rawMaterials.filter(r => r.pUnit === unitName || r.mUnit === unitName).length;
+            if(usedInPrd > 0 || usedInRm > 0) {
+                return alert(`لا يمكن حذف الوحدة "${unitName}" لأنها مستخدمة حالياً في ${usedInPrd} منتج و ${usedInRm} مادة أولية.`);
             }
-            if(confirm(`حذف وحدة البيع "${unitName}"؟`)) {
-                db.sellUnits = db.sellUnits.filter(u => u !== unitName);
+            if(confirm(`حذف الوحدة "${unitName}" من القائمة الموحدة؟`)) {
+                db.units.splice(idx, 1);
                 saveDB();
             }
         }
 
-        function updateConversionPreviewRow(prdId, mUnit) {
+        function updateConversionPreviewRow(prdId) {
+            const prd = db.products.find(p => p.id === prdId);
+            if(!prd) return;
             const factor = parseFloat(document.getElementById('conv-factor-' + prdId).value) || 0;
             const sUnit = document.getElementById('conv-sunit-' + prdId).value;
-            document.getElementById('conv-eq-' + prdId).innerText = `1 ${mUnit} = ${factor} ${sUnit}`;
+            document.getElementById('conv-eq-' + prdId).innerText = `1 ${prd.unit} = ${factor} ${sUnit}`;
         }
 
         function saveProductConversion(prdId) {
+            const prd = db.products.find(p => p.id === prdId);
+            if(!prd) return;
             const factor = parseFloat(document.getElementById('conv-factor-' + prdId).value);
             const sUnit = document.getElementById('conv-sunit-' + prdId).value;
             if(isNaN(factor) || factor <= 0) return alert('أدخل رقماً صحيحاً أكبر من صفر لمعامل التحويل');
             if(!sUnit) return alert('اختر وحدة البيع');
 
-            const prd = db.products.find(p => p.id === prdId);
             prd.sellFactor = factor;
             prd.sellUnit = sUnit;
             saveDB();
@@ -1022,44 +1077,56 @@
 
         // --- الجرد والهدر ---
         function updateAdjItemSelect() {
-            const type = document.getElementById('adj-item-type').value; const sel = document.getElementById('adj-item');
-            sel.innerHTML = type === 'rm' ? db.rawMaterials.map(r => `<option value="${r.id}">${r.name}</option>`).join('') : db.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            const type = document.getElementById('adj-item-type').value;
+            const opts = type === 'rm'
+                ? db.rawMaterials.map(r => `<option value="${escHtml(r.id)}">${escHtml(r.name)}</option>`).join('')
+                : db.products.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.name)}</option>`).join('');
+            setSelectOptions('adj-item', opts);
             updateAdjUnit();
         }
         function updateAdjUnit() {
-            const type = document.getElementById('adj-item-type').value; const id = document.getElementById('adj-item').value; const sel = document.getElementById('adj-unit');
+            const type = document.getElementById('adj-item-type').value;
+            const id = document.getElementById('adj-item').value;
             if(type === 'rm') { 
                 const item = db.rawMaterials.find(r=>r.id===id); 
-                if(item) sel.innerHTML = `<option value="MUNIT">${item.mUnit} (تصنيع)</option><option value="PUNIT">${item.pUnit} (شراء)</option>`; 
+                if(item) setSelectOptions('adj-unit', `<option value="MUNIT">${escHtml(item.mUnit)} (تصنيع)</option><option value="PUNIT">${escHtml(item.pUnit)} (شراء)</option>`);
+                else setSelectOptions('adj-unit', '', false);
             } else { 
                 const item = db.products.find(p=>p.id===id); 
                 if(item) {
                     const sUnit = item.sellUnit || item.unit;
-                    sel.innerHTML = (sUnit !== item.unit) 
-                        ? `<option value="UNIT">${item.unit} (تصنيع)</option><option value="SELLUNIT">${sUnit} (بيع)</option>`
-                        : `<option value="UNIT">${item.unit}</option>`;
-                }
+                    const html = (sUnit !== item.unit) 
+                        ? `<option value="UNIT">${escHtml(item.unit)} (تصنيع)</option><option value="SELLUNIT">${escHtml(sUnit)} (بيع)</option>`
+                        : `<option value="UNIT">${escHtml(item.unit)}</option>`;
+                    setSelectOptions('adj-unit', html);
+                } else setSelectOptions('adj-unit', '', false);
             }
         }
 
         function updateWstItemSelect() {
-            const type = document.getElementById('wst-item-type').value; const sel = document.getElementById('wst-item');
-            sel.innerHTML = type === 'rm' ? db.rawMaterials.map(r => `<option value="${r.id}">${r.name}</option>`).join('') : db.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            const type = document.getElementById('wst-item-type').value;
+            const opts = type === 'rm'
+                ? db.rawMaterials.map(r => `<option value="${escHtml(r.id)}">${escHtml(r.name)}</option>`).join('')
+                : db.products.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.name)}</option>`).join('');
+            setSelectOptions('wst-item', opts);
             updateWstUnit();
         }
         function updateWstUnit() {
-            const type = document.getElementById('wst-item-type').value; const id = document.getElementById('wst-item').value; const sel = document.getElementById('wst-unit');
+            const type = document.getElementById('wst-item-type').value;
+            const id = document.getElementById('wst-item').value;
             if(type === 'rm') { 
                 const item = db.rawMaterials.find(r=>r.id===id); 
-                if(item) sel.innerHTML = `<option value="MUNIT">${item.mUnit} (تصنيع)</option><option value="PUNIT">${item.pUnit} (شراء)</option>`; 
+                if(item) setSelectOptions('wst-unit', `<option value="MUNIT">${escHtml(item.mUnit)} (تصنيع)</option><option value="PUNIT">${escHtml(item.pUnit)} (شراء)</option>`);
+                else setSelectOptions('wst-unit', '', false);
             } else { 
                 const item = db.products.find(p=>p.id===id); 
                 if(item) {
                     const sUnit = item.sellUnit || item.unit;
-                    sel.innerHTML = (sUnit !== item.unit) 
-                        ? `<option value="UNIT">${item.unit} (تصنيع)</option><option value="SELLUNIT">${sUnit} (بيع)</option>`
-                        : `<option value="UNIT">${item.unit}</option>`;
-                }
+                    const html = (sUnit !== item.unit) 
+                        ? `<option value="UNIT">${escHtml(item.unit)} (تصنيع)</option><option value="SELLUNIT">${escHtml(sUnit)} (بيع)</option>`
+                        : `<option value="UNIT">${escHtml(item.unit)}</option>`;
+                    setSelectOptions('wst-unit', html);
+                } else setSelectOptions('wst-unit', '', false);
             }
         }
 
@@ -1131,8 +1198,26 @@
         }
 
         // --- المواد والمنتجات ---
-        function addRawMaterial(e) { e.preventDefault(); db.rawMaterials.push({ id: genId(), name: document.getElementById('rm-name').value, pUnit: document.getElementById('rm-punit').value, mUnit: document.getElementById('rm-munit').value, factor: parseFloat(document.getElementById('rm-factor').value), stock: 0, avgCost: 0 }); e.target.reset(); pState.rm = 1; saveDB(); }
-        function addRecipeRow(containerId, rmId = '', qty = '') { if(db.rawMaterials.length === 0) return alert('أضف مواد أولية أولاً!'); const row = document.createElement('div'); row.style.display = "flex"; row.style.gap = "10px"; row.style.marginBottom = "10px"; row.innerHTML = `<select class="rec-rm-id" style="flex:2;" required>${db.rawMaterials.map(r => `<option value="${r.id}" ${r.id === rmId ? 'selected' : ''}>${r.name} (${r.mUnit})</option>`).join('')}</select><input type="number" step="any" class="rec-rm-qty" style="flex:1;" placeholder="الكمية" value="${qty}" required><button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>`; document.getElementById(containerId).appendChild(row); }
+        function addRawMaterial(e) { 
+            e.preventDefault(); 
+            db.rawMaterials.push({ 
+                id: genId(), 
+                name: document.getElementById('rm-name').value.trim(), 
+                pUnit: document.getElementById('rm-punit').value, 
+                mUnit: document.getElementById('rm-munit').value, 
+                factor: parseFloat(document.getElementById('rm-factor').value), 
+                stock: 0, 
+                avgCost: 0 
+            }); 
+            e.target.reset(); pState.rm = 1; saveDB(); 
+        }
+        function addRecipeRow(containerId, rmId = '', qty = '') { 
+            if(db.rawMaterials.length === 0) return alert('أضف مواد أولية أولاً!'); 
+            const row = document.createElement('div'); 
+            row.style.display = "flex"; row.style.gap = "10px"; row.style.marginBottom = "10px"; 
+            row.innerHTML = `<select class="rec-rm-id" style="flex:2;" required>${db.rawMaterials.map(r => `<option value="${escHtml(r.id)}" ${r.id === rmId ? 'selected' : ''}>${escHtml(r.name)} (${escHtml(r.mUnit)})</option>`).join('')}</select><input type="number" step="any" class="rec-rm-qty" style="flex:1;" placeholder="الكمية" value="${escHtml(qty)}" required><button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>`; 
+            document.getElementById(containerId).appendChild(row); 
+        }
         
         function addProduct(e) { 
             e.preventDefault(); 
@@ -1146,7 +1231,7 @@
 
             db.products.push({ 
                 id: genId(), 
-                name: document.getElementById('prd-name').value, 
+                name: document.getElementById('prd-name').value.trim(), 
                 unit: mUnit, 
                 sellUnit: sUnit,
                 sellFactor: sellFactor,
@@ -1162,16 +1247,32 @@
         }
         
         function deleteRM(id) { if(db.rawMaterials.find(r => r.id === id).stock !== 0) return alert('الرصيد ليس صفراً.'); if(confirm('حذف؟')) { db.rawMaterials = db.rawMaterials.filter(r => r.id !== id); saveDB(); } }
-        function openEditRM(id) { const rm = db.rawMaterials.find(r => r.id === id); document.getElementById('edit-rm-id').value = rm.id; document.getElementById('edit-rm-name').value = rm.name; document.getElementById('edit-rm-punit').value = rm.pUnit; document.getElementById('edit-rm-munit').value = rm.mUnit; document.getElementById('edit-rm-factor').value = rm.factor; document.getElementById('modal-edit-rm').style.display = 'flex'; }
-        function saveEditRM(e) { e.preventDefault(); const rm = db.rawMaterials.find(r => r.id === document.getElementById('edit-rm-id').value); rm.name = document.getElementById('edit-rm-name').value; rm.pUnit = document.getElementById('edit-rm-punit').value; rm.mUnit = document.getElementById('edit-rm-munit').value; rm.factor = parseFloat(document.getElementById('edit-rm-factor').value); closeModal('modal-edit-rm'); saveDB(); }
+        function openEditRM(id) { 
+            const rm = db.rawMaterials.find(r => r.id === id); 
+            document.getElementById('edit-rm-id').value = rm.id; 
+            document.getElementById('edit-rm-name').value = rm.name; 
+            document.getElementById('edit-rm-punit').value = rm.pUnit; 
+            document.getElementById('edit-rm-munit').value = rm.mUnit; 
+            document.getElementById('edit-rm-factor').value = rm.factor; 
+            document.getElementById('modal-edit-rm').style.display = 'flex'; 
+        }
+        function saveEditRM(e) { 
+            e.preventDefault(); 
+            const rm = db.rawMaterials.find(r => r.id === document.getElementById('edit-rm-id').value); 
+            rm.name = document.getElementById('edit-rm-name').value.trim(); 
+            rm.pUnit = document.getElementById('edit-rm-punit').value; 
+            rm.mUnit = document.getElementById('edit-rm-munit').value; 
+            rm.factor = parseFloat(document.getElementById('edit-rm-factor').value); 
+            closeModal('modal-edit-rm'); saveDB(); 
+        }
         
         function deletePrd(id) { if(db.products.find(p => p.id === id).stock !== 0) return alert('الرصيد ليس صفراً.'); if(confirm('حذف؟')) { db.products = db.products.filter(p => p.id !== id); saveDB(); } }
         function openEditPrd(id) { 
             const prd = db.products.find(p => p.id === id); 
             document.getElementById('edit-prd-id').value = prd.id; 
             document.getElementById('edit-prd-name').value = prd.name; 
-            document.getElementById('edit-prd-unit').value = prd.unit || 'حبة'; 
-            document.getElementById('edit-prd-sell-unit').value = prd.sellUnit || prd.unit || 'حبة';
+            document.getElementById('edit-prd-unit').value = prd.unit || db.units[0]; 
+            document.getElementById('edit-prd-sell-unit').value = prd.sellUnit || prd.unit || db.units[0];
             document.getElementById('edit-prd-sell-factor').value = prd.sellFactor || 1;
             document.getElementById('edit-prd-price').value = prd.sellPrice || 1; 
             document.getElementById('edit-recipe-container').innerHTML = ''; 
@@ -1187,7 +1288,7 @@
             const sellFactor = parseFloat(document.getElementById('edit-prd-sell-factor').value);
             if(isNaN(sellFactor) || sellFactor <= 0) return alert('أدخل معامل تحويل صحيح أكبر من صفر');
 
-            prd.name = document.getElementById('edit-prd-name').value; 
+            prd.name = document.getElementById('edit-prd-name').value.trim(); 
             prd.unit = document.getElementById('edit-prd-unit').value; 
             prd.sellUnit = document.getElementById('edit-prd-sell-unit').value || prd.unit;
             prd.sellFactor = sellFactor;
@@ -1227,7 +1328,6 @@
             const prd = db.products.find(p => p.id === prdId); 
             const sUnit = prd.sellUnit || prd.unit;
             const factor = prd.sellFactor || 1;
-            // البيع بوحدة البيع الجديدة فقط ويسمح بالسحب بالسالب
             draftSal.push({ 
                 prdId, 
                 prdName: prd.name, 
@@ -1287,7 +1387,6 @@
                     rm.stock -= n; 
                     log.push(`${n.toFixed(2)} ${rm.mUnit} ${rm.name}`); 
                 }); 
-                // معالجة آمنة للمتوسط المرجح في حال كان الرصيد السابق سالباً أو صفراً
                 if(prd.stock <= 0) {
                     prd.avgCost = prdCost / item.qty;
                 } else {
@@ -1303,16 +1402,16 @@
         }
 
         function renderDrafts() {
-            const drPur = document.getElementById('pur-draft-container'); drPur.style.display = draftPur.length ? 'block' : 'none'; document.getElementById('table-pur-draft').innerHTML = draftPur.map(i => `<tr><td>${i.rmName}</td><td>${i.qtyEntered} ${i.unitEntered}</td><td>${formatMoney(i.totalCost)}</td><td><button class="btn btn-danger btn-sm" onclick="draftPur=draftPur.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join(''); document.getElementById('pur-draft-total').innerText = formatMoney(draftPur.reduce((s, i) => s + i.totalCost, 0));
-            const drSal = document.getElementById('sal-draft-container'); drSal.style.display = draftSal.length ? 'block' : 'none'; document.getElementById('table-sal-draft').innerHTML = draftSal.map(i => `<tr><td>${i.prdName}</td><td>${i.qty} ${i.unit}</td><td>${formatMoney(i.totalSale)}</td><td><button class="btn btn-danger btn-sm" onclick="draftSal=draftSal.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join(''); document.getElementById('sal-draft-total').innerText = formatMoney(draftSal.reduce((s, i) => s + i.totalSale, 0));
-            const drMfg = document.getElementById('mfg-draft-container'); drMfg.style.display = draftMfg.length ? 'block' : 'none'; document.getElementById('table-mfg-draft').innerHTML = draftMfg.map(i => `<tr><td>${i.prdName}</td><td>${i.qty} ${i.unit}</td><td><button class="btn btn-danger btn-sm" onclick="draftMfg=draftMfg.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join('');
-            const drAdj = document.getElementById('adj-draft-container'); drAdj.style.display = draftAdj.length ? 'block' : 'none'; document.getElementById('table-adj-draft').innerHTML = draftAdj.map(i => `<tr><td>${i.itemName}</td><td>${i.type === 'rm' ? 'مادة أولية' : 'منتج جاهز'}</td><td>${i.qtyEntered} ${i.unitEntered}</td><td><button class="btn btn-danger btn-sm" onclick="draftAdj=draftAdj.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join('');
-            const drWst = document.getElementById('wst-draft-container'); drWst.style.display = draftWst.length ? 'block' : 'none'; document.getElementById('table-wst-draft').innerHTML = draftWst.map(i => `<tr><td>${i.itemName}</td><td>${i.type === 'rm' ? 'مادة أولية' : 'منتج جاهز'}</td><td>${i.qtyEntered} ${i.unitEntered}</td><td>${formatMoney(i.totalCost)}</td><td><button class="btn btn-danger btn-sm" onclick="draftWst=draftWst.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join(''); document.getElementById('wst-draft-total').innerText = formatMoney(draftWst.reduce((s, i) => s + i.totalCost, 0));
+            const drPur = document.getElementById('pur-draft-container'); drPur.style.display = draftPur.length ? 'block' : 'none'; document.getElementById('table-pur-draft').innerHTML = draftPur.map(i => `<tr><td>${escHtml(i.rmName)}</td><td>${i.qtyEntered} ${escHtml(i.unitEntered)}</td><td>${formatMoney(i.totalCost)}</td><td><button class="btn btn-danger btn-sm" onclick="draftPur=draftPur.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join(''); document.getElementById('pur-draft-total').innerText = formatMoney(draftPur.reduce((s, i) => s + i.totalCost, 0));
+            const drSal = document.getElementById('sal-draft-container'); drSal.style.display = draftSal.length ? 'block' : 'none'; document.getElementById('table-sal-draft').innerHTML = draftSal.map(i => `<tr><td>${escHtml(i.prdName)}</td><td>${i.qty} ${escHtml(i.unit)}</td><td>${formatMoney(i.totalSale)}</td><td><button class="btn btn-danger btn-sm" onclick="draftSal=draftSal.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join(''); document.getElementById('sal-draft-total').innerText = formatMoney(draftSal.reduce((s, i) => s + i.totalSale, 0));
+            const drMfg = document.getElementById('mfg-draft-container'); drMfg.style.display = draftMfg.length ? 'block' : 'none'; document.getElementById('table-mfg-draft').innerHTML = draftMfg.map(i => `<tr><td>${escHtml(i.prdName)}</td><td>${i.qty} ${escHtml(i.unit)}</td><td><button class="btn btn-danger btn-sm" onclick="draftMfg=draftMfg.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join('');
+            const drAdj = document.getElementById('adj-draft-container'); drAdj.style.display = draftAdj.length ? 'block' : 'none'; document.getElementById('table-adj-draft').innerHTML = draftAdj.map(i => `<tr><td>${escHtml(i.itemName)}</td><td>${i.type === 'rm' ? 'مادة أولية' : 'منتج جاهز'}</td><td>${i.qtyEntered} ${escHtml(i.unitEntered)}</td><td><button class="btn btn-danger btn-sm" onclick="draftAdj=draftAdj.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join('');
+            const drWst = document.getElementById('wst-draft-container'); drWst.style.display = draftWst.length ? 'block' : 'none'; document.getElementById('table-wst-draft').innerHTML = draftWst.map(i => `<tr><td>${escHtml(i.itemName)}</td><td>${i.type === 'rm' ? 'مادة أولية' : 'منتج جاهز'}</td><td>${i.qtyEntered} ${escHtml(i.unitEntered)}</td><td>${formatMoney(i.totalCost)}</td><td><button class="btn btn-danger btn-sm" onclick="draftWst=draftWst.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join(''); document.getElementById('wst-draft-total').innerText = formatMoney(draftWst.reduce((s, i) => s + i.totalCost, 0));
             
             const drPortal = document.getElementById('portal-draft-container'); 
             if(drPortal) {
                 drPortal.style.display = draftPortal.length ? 'block' : 'none';
-                document.getElementById('table-portal-draft').innerHTML = draftPortal.map(i => `<tr><td>${i.prdName}</td><td>${i.qty} ${i.unit}</td><td><button class="btn btn-danger btn-sm" onclick="draftPortal=draftPortal.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join('');
+                document.getElementById('table-portal-draft').innerHTML = draftPortal.map(i => `<tr><td>${escHtml(i.prdName)}</td><td>${i.qty} ${escHtml(i.unit)}</td><td><button class="btn btn-danger btn-sm" onclick="draftPortal=draftPortal.filter(x=>x.tempId!==${i.tempId});renderDrafts()">حذف</button></td></tr>`).join('');
             }
         }
 
@@ -1320,18 +1419,19 @@
             let data = null, title = '', th = '', tb = ''; 
             document.getElementById('print-total-label').innerText = 'الإجمالي:';
             document.getElementById('print-meta').innerText = '';
+            document.getElementById('print-total').style.color = 'var(--primary)';
 
-            if(type === 'PUR') { data = db.purchases.find(x => x.id === id); title = 'فاتورة مشتريات'; th = `<tr><th style="padding:10px; border:1px solid #ddd;">المادة</th><th style="padding:10px; border:1px solid #ddd;">الكمية</th><th style="padding:10px; border:1px solid #ddd;">التكلفة</th></tr>`; tb = data.items.map(i => `<tr><td style="padding:10px; border:1px solid #ddd;">${i.rmName}</td><td style="padding:10px; border:1px solid #ddd;">${i.qtyEntered} ${i.unitEntered}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(i.totalCost)}</td></tr>`).join(''); document.getElementById('print-total').innerText = formatMoney(data.totalCost); } 
+            if(type === 'PUR') { data = db.purchases.find(x => x.id === id); title = 'فاتورة مشتريات'; th = `<tr><th style="padding:10px; border:1px solid #ddd;">المادة</th><th style="padding:10px; border:1px solid #ddd;">الكمية</th><th style="padding:10px; border:1px solid #ddd;">التكلفة</th></tr>`; tb = data.items.map(i => `<tr><td style="padding:10px; border:1px solid #ddd;">${escHtml(i.rmName)}</td><td style="padding:10px; border:1px solid #ddd;">${i.qtyEntered} ${escHtml(i.unitEntered)}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(i.totalCost)}</td></tr>`).join(''); document.getElementById('print-total').innerText = formatMoney(data.totalCost); } 
             else if(type === 'SAL') { 
                 data = db.sales.find(x => x.id === id); title = 'فاتورة مبيعات / طلب فرع'; 
                 if(data.branchName) document.getElementById('print-meta').innerText = `الفرع: ${data.branchName} | بواسطة: ${data.userName || '-'}`;
                 th = `<tr><th style="padding:10px; border:1px solid #ddd;">المنتج</th><th style="padding:10px; border:1px solid #ddd;">الكمية (وحدة البيع)</th><th style="padding:10px; border:1px solid #ddd;">السعر الإجمالي</th></tr>`; 
-                tb = data.items.map(i => `<tr><td style="padding:10px; border:1px solid #ddd;">${i.prdName}</td><td style="padding:10px; border:1px solid #ddd;">${i.qty} ${i.unit}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(i.totalSale)}</td></tr>`).join(''); 
+                tb = data.items.map(i => `<tr><td style="padding:10px; border:1px solid #ddd;">${escHtml(i.prdName)}</td><td style="padding:10px; border:1px solid #ddd;">${i.qty} ${escHtml(i.unit)}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(i.totalSale)}</td></tr>`).join(''); 
                 document.getElementById('print-total').innerText = formatMoney(data.totalSale); 
             } 
-            else if(type === 'MFG') { data = db.manufacturing.find(x => x.id === id); title = 'أمر تصنيع (إنتاج)'; th = `<tr><th style="padding:10px; border:1px solid #ddd;">المنتج</th><th style="padding:10px; border:1px solid #ddd;">الكمية المنتجة</th><th style="padding:10px; border:1px solid #ddd;">المواد المستهلكة</th><th style="padding:10px; border:1px solid #ddd;">تكلفة الوحدة</th><th style="padding:10px; border:1px solid #ddd;">التكلفة الإجمالية</th></tr>`; tb = data.items.map(i => { let uCost = i.qty > 0 ? (i.totalCost / i.qty) : 0; return `<tr><td style="padding:10px; border:1px solid #ddd;">${i.prdName}</td><td style="padding:10px; border:1px solid #ddd;">${i.qty} ${i.unit}</td><td style="padding:10px; border:1px solid #ddd; font-size:0.85rem;">${i.consumedText}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(uCost)}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(i.totalCost)}</td></tr>`; }).join(''); document.getElementById('print-total').innerText = formatMoney(data.totalCost); } 
-            else if(type === 'ADJ') { data = db.adjustments.find(x => x.id === id); title = 'تقرير تسوية جرد'; document.getElementById('print-total-label').innerText = 'الأثر المالي الإجمالي:'; th = `<tr><th style="padding:10px; border:1px solid #ddd;">الصنف</th><th style="padding:10px; border:1px solid #ddd;">الرصيد الدفتري</th><th style="padding:10px; border:1px solid #ddd;">الرصيد الفعلي</th><th style="padding:10px; border:1px solid #ddd;">الفرق</th><th style="padding:10px; border:1px solid #ddd;">الأثر المالي</th></tr>`; if(data.items) { tb = data.items.map(i => `<tr><td style="padding:10px; border:1px solid #ddd;">${i.itemName}</td><td style="padding:10px; border:1px solid #ddd;">${i.oldStock.toFixed(2)}</td><td style="padding:10px; border:1px solid #ddd;">${i.qtyEntered} ${i.unitEntered}</td><td style="padding:10px; border:1px solid #ddd;" dir="ltr">${i.diffQty > 0 ? '+'+i.diffQty.toFixed(2) : i.diffQty.toFixed(2)}</td><td style="padding:10px; border:1px solid #ddd; color:${i.diffValue>0?'var(--success)':'var(--danger)'};" dir="ltr">${formatMoney(i.diffValue)}</td></tr>`).join(''); } document.getElementById('print-total').innerText = formatMoney(data.totalValue); document.getElementById('print-total').style.color = data.totalValue > 0 ? 'var(--success)' : 'var(--danger)'; }
-            else if(type === 'WST') { data = db.wastage.find(x => x.id === id); title = 'تقرير هدر وتوالف'; document.getElementById('print-total-label').innerText = 'إجمالي تكلفة الهدر:'; th = `<tr><th style="padding:10px; border:1px solid #ddd;">الصنف</th><th style="padding:10px; border:1px solid #ddd;">النوع</th><th style="padding:10px; border:1px solid #ddd;">الكمية المهدرة</th><th style="padding:10px; border:1px solid #ddd;">تكلفة الوحدة</th><th style="padding:10px; border:1px solid #ddd;">إجمالي الخسارة</th></tr>`; tb = data.items.map(i => `<tr><td style="padding:10px; border:1px solid #ddd;">${i.itemName}</td><td style="padding:10px; border:1px solid #ddd;">${i.type === 'rm' ? 'مادة أولية' : 'منتج جاهز'}</td><td style="padding:10px; border:1px solid #ddd;">${i.qtyEntered} ${i.unitEntered}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(i.unitCost)}</td><td style="padding:10px; border:1px solid #ddd; color:var(--danger);">${formatMoney(i.totalCost)}</td></tr>`).join(''); document.getElementById('print-total').innerText = formatMoney(data.totalCost); document.getElementById('print-total').style.color = 'var(--danger)'; }
+            else if(type === 'MFG') { data = db.manufacturing.find(x => x.id === id); title = 'أمر تصنيع (إنتاج)'; th = `<tr><th style="padding:10px; border:1px solid #ddd;">المنتج</th><th style="padding:10px; border:1px solid #ddd;">الكمية المنتجة</th><th style="padding:10px; border:1px solid #ddd;">المواد المستهلكة</th><th style="padding:10px; border:1px solid #ddd;">تكلفة الوحدة</th><th style="padding:10px; border:1px solid #ddd;">التكلفة الإجمالية</th></tr>`; tb = data.items.map(i => { let uCost = i.qty > 0 ? (i.totalCost / i.qty) : 0; return `<tr><td style="padding:10px; border:1px solid #ddd;">${escHtml(i.prdName)}</td><td style="padding:10px; border:1px solid #ddd;">${i.qty} ${escHtml(i.unit)}</td><td style="padding:10px; border:1px solid #ddd; font-size:0.85rem;">${escHtml(i.consumedText)}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(uCost)}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(i.totalCost)}</td></tr>`; }).join(''); document.getElementById('print-total').innerText = formatMoney(data.totalCost); } 
+            else if(type === 'ADJ') { data = db.adjustments.find(x => x.id === id); title = 'تقرير تسوية جرد'; document.getElementById('print-total-label').innerText = 'الأثر المالي الإجمالي:'; th = `<tr><th style="padding:10px; border:1px solid #ddd;">الصنف</th><th style="padding:10px; border:1px solid #ddd;">الرصيد الدفتري</th><th style="padding:10px; border:1px solid #ddd;">الرصيد الفعلي</th><th style="padding:10px; border:1px solid #ddd;">الفرق</th><th style="padding:10px; border:1px solid #ddd;">الأثر المالي</th></tr>`; if(data.items) { tb = data.items.map(i => `<tr><td style="padding:10px; border:1px solid #ddd;">${escHtml(i.itemName)}</td><td style="padding:10px; border:1px solid #ddd;">${i.oldStock.toFixed(2)}</td><td style="padding:10px; border:1px solid #ddd;">${i.qtyEntered} ${escHtml(i.unitEntered)}</td><td style="padding:10px; border:1px solid #ddd;" dir="ltr">${i.diffQty > 0 ? '+'+i.diffQty.toFixed(2) : i.diffQty.toFixed(2)}</td><td style="padding:10px; border:1px solid #ddd; color:${i.diffValue>0?'var(--success)':'var(--danger)'};" dir="ltr">${formatMoney(i.diffValue)}</td></tr>`).join(''); } document.getElementById('print-total').innerText = formatMoney(data.totalValue); document.getElementById('print-total').style.color = data.totalValue > 0 ? 'var(--success)' : 'var(--danger)'; }
+            else if(type === 'WST') { data = db.wastage.find(x => x.id === id); title = 'تقرير هدر وتوالف'; document.getElementById('print-total-label').innerText = 'إجمالي تكلفة الهدر:'; th = `<tr><th style="padding:10px; border:1px solid #ddd;">الصنف</th><th style="padding:10px; border:1px solid #ddd;">النوع</th><th style="padding:10px; border:1px solid #ddd;">الكمية المهدرة</th><th style="padding:10px; border:1px solid #ddd;">تكلفة الوحدة</th><th style="padding:10px; border:1px solid #ddd;">إجمالي الخسارة</th></tr>`; tb = data.items.map(i => `<tr><td style="padding:10px; border:1px solid #ddd;">${escHtml(i.itemName)}</td><td style="padding:10px; border:1px solid #ddd;">${i.type === 'rm' ? 'مادة أولية' : 'منتج جاهز'}</td><td style="padding:10px; border:1px solid #ddd;">${i.qtyEntered} ${escHtml(i.unitEntered)}</td><td style="padding:10px; border:1px solid #ddd;">${formatMoney(i.unitCost)}</td><td style="padding:10px; border:1px solid #ddd; color:var(--danger);">${formatMoney(i.totalCost)}</td></tr>`).join(''); document.getElementById('print-total').innerText = formatMoney(data.totalCost); document.getElementById('print-total').style.color = 'var(--danger)'; }
             
             document.getElementById('print-title').innerText = title; document.getElementById('print-id').innerText = data.id; document.getElementById('print-date').innerText = data.date; document.getElementById('print-th').innerHTML = th; document.getElementById('print-tb').innerHTML = tb; document.getElementById('modal-invoice').style.display = 'flex';
         }
@@ -1344,48 +1444,56 @@
 
         function refreshUI() {
             initDropdowns(); renderDrafts();
-            renderPaginatedTable(db.rawMaterials, 'table-raw-materials', 'pag-rm', 'rm', r => `<tr><td>${r.name}</td><td>${r.pUnit}</td><td>${r.mUnit}</td><td>${r.factor}</td><td>${formatMoney(r.avgCost)}</td><td><button class="btn btn-warning btn-sm btn-action" onclick="openEditRM('${r.id}')">تعديل</button><button class="btn btn-danger btn-sm btn-action" onclick="deleteRM('${r.id}')">حذف</button></td></tr>`);
+            renderPaginatedTable(db.rawMaterials, 'table-raw-materials', 'pag-rm', 'rm', r => `<tr><td>${escHtml(r.name)}</td><td>${escHtml(r.pUnit)}</td><td>${escHtml(r.mUnit)}</td><td>${r.factor}</td><td>${formatMoney(r.avgCost)}</td><td><button class="btn btn-warning btn-sm btn-action" onclick="openEditRM('${r.id}')">تعديل</button><button class="btn btn-danger btn-sm btn-action" onclick="deleteRM('${r.id}')">حذف</button></td></tr>`);
             
             renderPaginatedTable(db.products, 'table-products', 'pag-prd', 'prd', p => {
                 const factor = p.sellFactor || 1;
                 const sUnit = p.sellUnit || p.unit;
                 let costMfg = p.recipe.reduce((s, i) => { const r=db.rawMaterials.find(x=>x.id===i.rmId); return s+(r?r.avgCost*i.qtyMUnit:0); }, 0);
                 let costSell = costMfg / factor;
-                let txt = p.recipe.map(i => { const r=db.rawMaterials.find(x=>x.id===i.rmId); return r ? `${i.qtyMUnit} ${r.mUnit} ${r.name}`:'<span class="text-danger">محذوف</span>'; }).join('<br>');
+                let txt = p.recipe.map(i => { const r=db.rawMaterials.find(x=>x.id===i.rmId); return r ? `${i.qtyMUnit} ${escHtml(r.mUnit)} ${escHtml(r.name)}`:'<span class="text-danger">محذوف</span>'; }).join('<br>');
                 return `<tr>
-                    <td style="font-weight:bold;">${p.name}</td>
-                    <td>${p.unit}</td>
-                    <td><span class="badge-branch">1 ${p.unit} = ${factor} ${sUnit}</span></td>
-                    <td style="font-weight:bold; color:var(--success);">${formatMoney(p.sellPrice || 1)} / ${sUnit}</td>
+                    <td style="font-weight:bold;">${escHtml(p.name)}</td>
+                    <td>${escHtml(p.unit)}</td>
+                    <td><span class="badge-branch">1 ${escHtml(p.unit)} = ${factor} ${escHtml(sUnit)}</span></td>
+                    <td style="font-weight:bold; color:var(--success);">${formatMoney(p.sellPrice || 1)} / ${escHtml(sUnit)}</td>
                     <td>${txt}</td>
-                    <td>${formatMoney(costMfg)} (${p.unit})<br><small style="color:#555;">${formatMoney(costSell)} (${sUnit})</small></td>
+                    <td>${formatMoney(costMfg)} (${escHtml(p.unit)})<br><small style="color:#555;">${formatMoney(costSell)} (${escHtml(sUnit)})</small></td>
                     <td><button class="btn btn-warning btn-sm btn-action" onclick="openEditPrd('${p.id}')">تعديل</button><button class="btn btn-danger btn-sm btn-action" onclick="deletePrd('${p.id}')">حذف</button></td>
                 </tr>`;
             });
 
-            // جدول إدارة وحدات البيع الخاصة
-            document.getElementById('table-sell-units').innerHTML = db.sellUnits.map(u => `
-                <tr>
-                    <td style="font-weight:bold;">${u}</td>
-                    <td>
-                        <button class="btn btn-warning btn-sm btn-action" onclick="openEditSellUnit('${u}')">تعديل</button>
-                        <button class="btn btn-danger btn-sm btn-action" onclick="deleteSellUnit('${u}')">حذف</button>
-                    </td>
-                </tr>
-            `).join('');
+            // جدول إدارة القائمة الموحدة للوحدات
+            document.getElementById('table-units').innerHTML = db.units.map((u, idx) => {
+                const usedPrd = db.products.filter(p => p.unit === u || (p.sellUnit || p.unit) === u).length;
+                const usedRm = db.rawMaterials.filter(r => r.pUnit === u || r.mUnit === u).length;
+                const usageTxt = (usedPrd > 0 || usedRm > 0)
+                    ? `<span class="badge-branch">${usedPrd} منتج | ${usedRm} مادة أولية</span>`
+                    : `<span style="color:#888;">غير مستخدمة</span>`;
+                return `
+                    <tr>
+                        <td style="font-weight:bold;">${escHtml(u)}</td>
+                        <td>${usageTxt}</td>
+                        <td>
+                            <button class="btn btn-warning btn-sm btn-action" onclick="openEditUnit(${idx})">تعديل</button>
+                            <button class="btn btn-danger btn-sm btn-action" onclick="deleteUnit(${idx})">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
 
-            // جدول تحويل الوحدات للمنتجات
+            // جدول تحويل الوحدات للمنتجات (من القائمة الموحدة)
             document.getElementById('table-prd-conversions').innerHTML = db.products.map(p => {
                 const factor = p.sellFactor || 1;
                 const sUnit = p.sellUnit || p.unit;
-                const unitSelectOpts = db.sellUnits.map(u => `<option value="${u}" ${u === sUnit ? 'selected' : ''}>${u}</option>`).join('');
+                const unitSelectOpts = db.units.map(u => `<option value="${escHtml(u)}" ${u === sUnit ? 'selected' : ''}>${escHtml(u)}</option>`).join('');
                 return `
                     <tr>
-                        <td style="font-weight:bold;">${p.name}</td>
-                        <td>${p.unit}</td>
-                        <td><input type="number" step="any" min="0.0001" id="conv-factor-${p.id}" value="${factor}" oninput="updateConversionPreviewRow('${p.id}', '${p.unit}')"></td>
-                        <td><select id="conv-sunit-${p.id}" onchange="updateConversionPreviewRow('${p.id}', '${p.unit}')">${unitSelectOpts}</select></td>
-                        <td><span class="badge-branch" id="conv-eq-${p.id}">1 ${p.unit} = ${factor} ${sUnit}</span></td>
+                        <td style="font-weight:bold;">${escHtml(p.name)}</td>
+                        <td>${escHtml(p.unit)}</td>
+                        <td><input type="number" step="any" min="0.0001" id="conv-factor-${p.id}" value="${factor}" oninput="updateConversionPreviewRow('${p.id}')"></td>
+                        <td><select id="conv-sunit-${p.id}" onchange="updateConversionPreviewRow('${p.id}')">${unitSelectOpts}</select></td>
+                        <td><span class="badge-branch" id="conv-eq-${p.id}">1 ${escHtml(p.unit)} = ${factor} ${escHtml(sUnit)}</span></td>
                         <td><button class="btn btn-success btn-sm" onclick="saveProductConversion('${p.id}')">حفظ التحويل</button></td>
                     </tr>
                 `;
@@ -1394,7 +1502,7 @@
             renderPaginatedTable([...db.purchases].reverse(), 'table-purchases', 'pag-purchases', 'pur', p => `<tr><td>${p.id}</td><td>${p.date}</td><td>${p.items.length}</td><td>${formatMoney(p.totalCost)}</td><td><button class="btn btn-info btn-sm" onclick="viewTransaction('PUR', '${p.id}')">إظهار 👁️</button></td></tr>`);
             
             renderPaginatedTable([...db.sales].reverse(), 'table-sales', 'pag-sales', 'sal', s => {
-                let branchInfo = s.branchName ? `<span class="badge-branch">${s.branchName} (${s.userName || 'المدير'})</span>` : '<span style="color:#777;">مبيعات مباشرة</span>';
+                let branchInfo = s.branchName ? `<span class="badge-branch">${escHtml(s.branchName)} (${escHtml(s.userName || 'المدير')})</span>` : '<span style="color:#777;">مبيعات مباشرة</span>';
                 return `<tr><td>${s.id}</td><td>${s.date}</td><td>${branchInfo}</td><td>${s.items.length}</td><td>${formatMoney(s.totalSale)}</td><td><button class="btn btn-info btn-sm" onclick="viewTransaction('SAL', '${s.id}')">إظهار 👁️</button></td></tr>`;
             });
 
@@ -1405,8 +1513,8 @@
                 const sellUnitCost = p.avgCost / factor;
                 return `
                     <tr>
-                        <td style="font-weight:bold;">${p.name}</td>
-                        <td><strong>${sUnit}</strong> <small style="color:#666;">(1 ${p.unit} = ${factor} ${sUnit})</small></td>
+                        <td style="font-weight:bold;">${escHtml(p.name)}</td>
+                        <td><strong>${escHtml(sUnit)}</strong> <small style="color:#666;">(1 ${escHtml(p.unit)} = ${factor} ${escHtml(sUnit)})</small></td>
                         <td>${formatMoney(sellUnitCost)}</td>
                         <td style="max-width:150px;"><input type="number" step="any" id="price-input-${p.id}" value="${p.sellPrice || 1}"></td>
                         <td><button class="btn btn-success btn-sm" onclick="updateProductSellPrice('${p.id}')">حفظ السعر</button></td>
@@ -1417,7 +1525,7 @@
             renderPaginatedTable([...db.manufacturing].reverse(), 'table-mfg-reports', 'pag-mfg', 'mfg', m => `<tr><td>${m.id}</td><td>${m.date}</td><td>${m.items.length}</td><td>${formatMoney(m.totalCost)}</td><td><button class="btn btn-info btn-sm" onclick="viewTransaction('MFG', '${m.id}')">إظهار 👁️</button></td></tr>`);
 
             let tRm = 0, tPrd = 0; db.rawMaterials.forEach(r => tRm += (r.stock * r.avgCost)); db.products.forEach(p => tPrd += (p.stock * p.avgCost));
-            renderPaginatedTable(db.rawMaterials, 'table-inv-rm', 'pag-inv-rm', 'invRm', r => `<tr><td>${r.name}</td><td style="font-weight:bold;">${r.stock.toFixed(2)} ${r.mUnit}</td><td>${formatMoney(r.avgCost)}</td><td style="color:var(--primary); font-weight:bold;">${formatMoney(r.stock * r.avgCost)}</td></tr>`);
+            renderPaginatedTable(db.rawMaterials, 'table-inv-rm', 'pag-inv-rm', 'invRm', r => `<tr><td>${escHtml(r.name)}</td><td style="font-weight:bold;">${r.stock.toFixed(2)} ${escHtml(r.mUnit)}</td><td>${formatMoney(r.avgCost)}</td><td style="color:var(--primary); font-weight:bold;">${formatMoney(r.stock * r.avgCost)}</td></tr>`);
             renderPaginatedTable(db.products, 'table-inv-prd', 'pag-inv-prd', 'invPrd', p => {
                 const factor = p.sellFactor || 1;
                 const sUnit = p.sellUnit || p.unit;
@@ -1425,11 +1533,11 @@
                 const sellCost = p.avgCost / factor;
                 const stockClass = p.stock < 0 ? 'text-danger' : '';
                 return `<tr>
-                    <td>${p.name}</td>
-                    <td class="${stockClass}" style="font-weight:bold;" dir="ltr">${p.stock.toFixed(2)} ${p.unit}</td>
-                    <td class="${stockClass}" style="font-weight:bold;" dir="ltr">${sellStock.toFixed(2)} ${sUnit}</td>
-                    <td>${formatMoney(p.avgCost)} (${p.unit}) / ${formatMoney(sellCost)} (${sUnit})</td>
-                    <td style="color:var(--success); font-weight:bold;">${formatMoney(p.sellPrice || 1)} / ${sUnit}</td>
+                    <td>${escHtml(p.name)}</td>
+                    <td class="${stockClass}" style="font-weight:bold;" dir="ltr">${p.stock.toFixed(2)} ${escHtml(p.unit)}</td>
+                    <td class="${stockClass}" style="font-weight:bold;" dir="ltr">${sellStock.toFixed(2)} ${escHtml(sUnit)}</td>
+                    <td>${formatMoney(p.avgCost)} (${escHtml(p.unit)}) / ${formatMoney(sellCost)} (${escHtml(sUnit)})</td>
+                    <td style="color:var(--success); font-weight:bold;">${formatMoney(p.sellPrice || 1)} / ${escHtml(sUnit)}</td>
                     <td style="color:var(--primary); font-weight:bold;" dir="ltr">${formatMoney(p.stock * p.avgCost)}</td>
                 </tr>`;
             });
@@ -1439,11 +1547,11 @@
 
             // جداول الفروع والمستخدمين
             document.getElementById('table-branches').innerHTML = db.branches.map(b => `
-                <tr><td>${b.name}</td><td><button class="btn btn-warning btn-sm" onclick="openEditBranch('${b.id}')">تعديل</button></td></tr>
+                <tr><td>${escHtml(b.name)}</td><td><button class="btn btn-warning btn-sm" onclick="openEditBranch('${b.id}')">تعديل</button></td></tr>
             `).join('');
 
             document.getElementById('table-users').innerHTML = db.users.map(u => `
-                <tr><td style="font-weight:bold;">${u.name}</td><td><span class="badge-branch">${u.code}</span></td><td><button class="btn btn-warning btn-sm" onclick="openEditUser('${u.id}')">تعديل</button></td></tr>
+                <tr><td style="font-weight:bold;">${escHtml(u.name)}</td><td><span class="badge-branch">${escHtml(u.code)}</span></td><td><button class="btn btn-warning btn-sm" onclick="openEditUser('${u.id}')">تعديل</button></td></tr>
             `).join('');
 
             document.getElementById('total-val-rm').innerText = formatMoney(tRm); document.getElementById('total-val-prd').innerText = formatMoney(tPrd); document.getElementById('total-val-all').innerText = formatMoney(tRm + tPrd);
