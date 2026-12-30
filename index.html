@@ -324,7 +324,7 @@
                 <!-- التبويب الفرعي 2: تحويل الوحدات ووحدات البيع -->
                 <div id="view-prd-units" style="display: none;">
                     <h3>1. قائمة وحدات البيع الخاصة</h3>
-                    <p style="color:var(--secondary);">أضف وحدات البيع الخاصة بك (مثل: درزن، حبة، علبة، شدة...) لاختيارها عند تحويل وحدات المنتجات.</p>
+                    <p style="color:var(--secondary);">أضف وحدات البيع الخاصة بك (مثل: درزن، حبة، علبة، شدة...) لاختيارها عند تحويل وحدات المنتجات، وتتوفر تلقائياً في وحدات التصنيع.</p>
                     <form onsubmit="addSellUnit(event)" class="form-row">
                         <div>
                             <label>اسم وحدة البيع الجديدة</label>
@@ -782,12 +782,25 @@
             const unitOpts = defaultUnits.map(u => `<option value="${u}">${u}</option>`).join('');
             const sellUnitOpts = db.sellUnits.map(u => `<option value="${u}">${u}</option>`).join('');
 
+            // دمج الوحدات الأساسية مع وحدات البيع المضافة لإتاحتها في وحدات التصنيع
+            const mfgUnits = defaultUnits.slice();
+            db.sellUnits.forEach(u => {
+                if(mfgUnits.indexOf(u) === -1) mfgUnits.push(u);
+            });
+            db.products.forEach(p => {
+                if(p.unit && mfgUnits.indexOf(p.unit) === -1) mfgUnits.push(p.unit);
+            });
+            db.rawMaterials.forEach(r => {
+                if(r.mUnit && mfgUnits.indexOf(r.mUnit) === -1) mfgUnits.push(r.mUnit);
+            });
+            const mfgUnitOpts = mfgUnits.map(u => `<option value="${u}">${u}</option>`).join('');
+
             document.getElementById('rm-punit').innerHTML = unitOpts;
-            document.getElementById('rm-munit').innerHTML = unitOpts;
+            document.getElementById('rm-munit').innerHTML = mfgUnitOpts;
             document.getElementById('edit-rm-punit').innerHTML = unitOpts;
-            document.getElementById('edit-rm-munit').innerHTML = unitOpts;
-            document.getElementById('prd-unit').innerHTML = unitOpts;
-            document.getElementById('edit-prd-unit').innerHTML = unitOpts;
+            document.getElementById('edit-rm-munit').innerHTML = mfgUnitOpts;
+            document.getElementById('prd-unit').innerHTML = mfgUnitOpts;
+            document.getElementById('edit-prd-unit').innerHTML = mfgUnitOpts;
 
             document.getElementById('prd-sell-unit').innerHTML = sellUnitOpts;
             document.getElementById('edit-prd-sell-unit').innerHTML = sellUnitOpts;
@@ -870,15 +883,26 @@
 
             const idx = db.sellUnits.indexOf(oldName);
             if(idx !== -1) db.sellUnits[idx] = newName;
-            db.products.forEach(p => { if(p.sellUnit === oldName) p.sellUnit = newName; });
+            const isCustom = !defaultUnits.includes(oldName);
+            db.products.forEach(p => {
+                if(p.sellUnit === oldName) p.sellUnit = newName;
+                if(isCustom && p.unit === oldName) p.unit = newName;
+            });
+            if(isCustom) {
+                db.rawMaterials.forEach(r => {
+                    if(r.mUnit === oldName) r.mUnit = newName;
+                });
+            }
             closeModal('modal-edit-sell-unit');
             saveDB();
         }
 
         function deleteSellUnit(unitName) {
-            const usedIn = db.products.filter(p => (p.sellUnit || p.unit) === unitName);
-            if(usedIn.length > 0) {
-                return alert(`لا يمكن حذف الوحدة "${unitName}" لأنها مستخدمة في ${usedIn.length} منتج.`);
+            const isCustom = !defaultUnits.includes(unitName);
+            const usedInPrd = db.products.filter(p => (p.sellUnit || p.unit) === unitName || (isCustom && p.unit === unitName));
+            const usedInRM = isCustom ? db.rawMaterials.filter(r => r.mUnit === unitName) : [];
+            if(usedInPrd.length > 0 || usedInRM.length > 0) {
+                return alert(`لا يمكن حذف الوحدة "${unitName}" لأنها مستخدمة في ${usedInPrd.length} منتج${usedInRM.length > 0 ? ' و' + usedInRM.length + ' مادة أولية' : ''}.`);
             }
             if(confirm(`حذف وحدة البيع "${unitName}"؟`)) {
                 db.sellUnits = db.sellUnits.filter(u => u !== unitName);
