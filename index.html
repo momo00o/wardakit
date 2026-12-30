@@ -292,7 +292,7 @@
             <div id="products" class="section">
                 <div class="tab-buttons">
                     <button class="btn btn-outline active" id="tab-prd-list-btn" onclick="toggleProductTab('list')">المنتجات والوصفات</button>
-                    <button class="btn btn-outline" id="tab-prd-units-btn" onclick="toggleProductTab('units')">تحويل الوحدات ووحدات البيع</button>
+                    <button class="btn btn-outline" id="tab-prd-units-btn" onclick="toggleProductTab('units')">وحدات البيع والتصنيع والتحويل</button>
                 </div>
 
                 <!-- التبويب الفرعي 1: المنتجات والوصفات -->
@@ -321,10 +321,10 @@
                     <div id="pag-prd" class="pagination"></div>
                 </div>
 
-                <!-- التبويب الفرعي 2: تحويل الوحدات ووحدات البيع -->
+                <!-- التبويب الفرعي 2: وحدات البيع والتصنيع وتحويل الوحدات -->
                 <div id="view-prd-units" style="display: none;">
                     <h3>1. قائمة وحدات البيع الخاصة</h3>
-                    <p style="color:var(--secondary);">أضف وحدات البيع الخاصة بك (مثل: درزن، حبة، علبة، شدة...) لاختيارها عند تحويل وحدات المنتجات، وتتوفر تلقائياً في وحدات التصنيع.</p>
+                    <p style="color:var(--secondary);">أضف وحدات البيع الخاصة بك (مثل: درزن، حبة، علبة، شدة...) لاختيارها عند تحويل وحدات المنتجات.</p>
                     <form onsubmit="addSellUnit(event)" class="form-row">
                         <div>
                             <label>اسم وحدة البيع الجديدة</label>
@@ -339,7 +339,23 @@
                         <tbody id="table-sell-units"></tbody>
                     </table>
 
-                    <h3 class="mt-3">2. تحويل الوحدة من وحدة التصنيع إلى وحدة البيع للمنتجات</h3>
+                    <h3 class="mt-3">2. قائمة وحدات التصنيع الخاصة</h3>
+                    <p style="color:var(--secondary);">أضف وحدات التصنيع الخاصة بك (مثل: صينية، قدر، كرتون، سبت...) لاختيارها كوحدة تصنيع في المنتجات والمواد الأولية.</p>
+                    <form onsubmit="addMfgUnit(event)" class="form-row">
+                        <div>
+                            <label>اسم وحدة التصنيع الجديدة</label>
+                            <input type="text" id="new-mfg-unit-name" placeholder="مثال: صينية" required>
+                        </div>
+                        <div style="flex:0;">
+                            <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+ إضافة وحدة تصنيع</button>
+                        </div>
+                    </form>
+                    <table>
+                        <thead><tr><th>اسم وحدة التصنيع</th><th style="width:180px;">إجراءات</th></tr></thead>
+                        <tbody id="table-mfg-units"></tbody>
+                    </table>
+
+                    <h3 class="mt-3">3. تحويل الوحدة من وحدة التصنيع إلى وحدة البيع للمنتجات</h3>
                     <p style="color:var(--secondary);">حدد لكل منتج كم تساوي وحدة التصنيع الواحدة من وحدة البيع (رقم مفتوح)، وسيتم البيع وطلبات الفروع حصرياً بوحدة البيع الجديدة.</p>
                     <table>
                         <thead>
@@ -581,6 +597,20 @@
         </div>
     </div>
 
+    <!-- تعديل وحدة تصنيع -->
+    <div id="modal-edit-mfg-unit" class="modal no-print">
+        <div class="modal-content" style="max-width:450px;">
+            <div class="modal-header"><h3>تعديل اسم وحدة التصنيع</h3><button class="btn btn-danger btn-sm" onclick="closeModal('modal-edit-mfg-unit')">إغلاق</button></div>
+            <form onsubmit="saveEditMfgUnit(event)">
+                <input type="hidden" id="edit-mfg-unit-old">
+                <div class="form-group">
+                    <div><label>اسم وحدة التصنيع</label><input type="text" id="edit-mfg-unit-new" required></div>
+                </div>
+                <button type="submit" class="btn btn-success" style="width:100%;">حفظ التعديل</button>
+            </form>
+        </div>
+    </div>
+
     <!-- تعديل مستخدم -->
     <div id="modal-edit-user" class="modal no-print">
         <div class="modal-content" style="max-width:450px;">
@@ -616,7 +646,7 @@
         const defaultSellUnitsInit = ['حبة', 'درزن', 'كرتون', 'علبة', 'ربطة', 'قطعة'];
         const ADMIN_CODE = '5856';
         
-        let db = { rawMaterials: [], products: [], purchases: [], sales: [], manufacturing: [], adjustments: [], wastage: [], branches: [], users: [], sellUnits: [...defaultSellUnitsInit] };
+        let db = { rawMaterials: [], products: [], purchases: [], sales: [], manufacturing: [], adjustments: [], wastage: [], branches: [], users: [], sellUnits: [...defaultSellUnitsInit], mfgUnits: [...defaultUnits] };
         const ITEMS_PER_PAGE = 10;
         let pState = { rm: 1, prd: 1, pur: 1, sal: 1, mfg: 1, invRm: 1, invPrd: 1, adj: 1, wst: 1 };
         let draftPur = [], draftSal = [], draftMfg = [], draftAdj = [], draftWst = [], draftPortal = [];
@@ -638,9 +668,15 @@
                     db.branches = data.branches || [];
                     db.users = data.users || [];
                     db.sellUnits = (Array.isArray(data.sellUnits) && data.sellUnits.length > 0) ? data.sellUnits : [...defaultSellUnitsInit];
+                    db.mfgUnits = (Array.isArray(data.mfgUnits) && data.mfgUnits.length > 0) ? data.mfgUnits : [...defaultUnits];
+
+                    db.rawMaterials.forEach(r => {
+                        if(r.mUnit && !db.mfgUnits.includes(r.mUnit)) db.mfgUnits.push(r.mUnit);
+                    });
 
                     db.products.forEach(p => { 
                         if(!p.unit) p.unit = 'حبة';
+                        if(!db.mfgUnits.includes(p.unit)) db.mfgUnits.push(p.unit);
                         if(!p.sellUnit) p.sellUnit = p.unit;
                         if(!p.sellFactor || isNaN(p.sellFactor) || p.sellFactor <= 0) p.sellFactor = 1;
                         if(!db.sellUnits.includes(p.sellUnit)) db.sellUnits.push(p.sellUnit);
@@ -780,20 +816,8 @@
 
         function initDropdowns() {
             const unitOpts = defaultUnits.map(u => `<option value="${u}">${u}</option>`).join('');
+            const mfgUnitOpts = db.mfgUnits.map(u => `<option value="${u}">${u}</option>`).join('');
             const sellUnitOpts = db.sellUnits.map(u => `<option value="${u}">${u}</option>`).join('');
-
-            // دمج الوحدات الأساسية مع وحدات البيع المضافة لإتاحتها في وحدات التصنيع
-            const mfgUnits = defaultUnits.slice();
-            db.sellUnits.forEach(u => {
-                if(mfgUnits.indexOf(u) === -1) mfgUnits.push(u);
-            });
-            db.products.forEach(p => {
-                if(p.unit && mfgUnits.indexOf(p.unit) === -1) mfgUnits.push(p.unit);
-            });
-            db.rawMaterials.forEach(r => {
-                if(r.mUnit && mfgUnits.indexOf(r.mUnit) === -1) mfgUnits.push(r.mUnit);
-            });
-            const mfgUnitOpts = mfgUnits.map(u => `<option value="${u}">${u}</option>`).join('');
 
             document.getElementById('rm-punit').innerHTML = unitOpts;
             document.getElementById('rm-munit').innerHTML = mfgUnitOpts;
@@ -857,7 +881,7 @@
             if(prd) document.getElementById('portal-unit-label').innerText = prd.sellUnit || prd.unit; 
         }
 
-        // --- إدارة قائمة وحدات البيع الخاصة وتحويل الوحدات ---
+        // --- إدارة قائمة وحدات البيع الخاصة ---
         function addSellUnit(e) {
             e.preventDefault();
             const name = document.getElementById('new-sell-unit-name').value.trim();
@@ -883,29 +907,67 @@
 
             const idx = db.sellUnits.indexOf(oldName);
             if(idx !== -1) db.sellUnits[idx] = newName;
-            const isCustom = !defaultUnits.includes(oldName);
-            db.products.forEach(p => {
-                if(p.sellUnit === oldName) p.sellUnit = newName;
-                if(isCustom && p.unit === oldName) p.unit = newName;
-            });
-            if(isCustom) {
-                db.rawMaterials.forEach(r => {
-                    if(r.mUnit === oldName) r.mUnit = newName;
-                });
-            }
+            db.products.forEach(p => { if(p.sellUnit === oldName) p.sellUnit = newName; });
             closeModal('modal-edit-sell-unit');
             saveDB();
         }
 
         function deleteSellUnit(unitName) {
-            const isCustom = !defaultUnits.includes(unitName);
-            const usedInPrd = db.products.filter(p => (p.sellUnit || p.unit) === unitName || (isCustom && p.unit === unitName));
-            const usedInRM = isCustom ? db.rawMaterials.filter(r => r.mUnit === unitName) : [];
-            if(usedInPrd.length > 0 || usedInRM.length > 0) {
-                return alert(`لا يمكن حذف الوحدة "${unitName}" لأنها مستخدمة في ${usedInPrd.length} منتج${usedInRM.length > 0 ? ' و' + usedInRM.length + ' مادة أولية' : ''}.`);
+            const usedIn = db.products.filter(p => (p.sellUnit || p.unit) === unitName);
+            if(usedIn.length > 0) {
+                return alert(`لا يمكن حذف الوحدة "${unitName}" لأنها مستخدمة في ${usedIn.length} منتج.`);
             }
             if(confirm(`حذف وحدة البيع "${unitName}"؟`)) {
                 db.sellUnits = db.sellUnits.filter(u => u !== unitName);
+                saveDB();
+            }
+        }
+
+        // --- إدارة قائمة وحدات التصنيع الخاصة ---
+        function addMfgUnit(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-mfg-unit-name').value.trim();
+            if(!name) return;
+            if(db.mfgUnits.includes(name)) return alert('هذه الوحدة مضافة مسبقاً!');
+            db.mfgUnits.push(name);
+            e.target.reset();
+            saveDB();
+        }
+
+        function openEditMfgUnit(idx) {
+            const unitName = db.mfgUnits[idx];
+            if(unitName === undefined) return;
+            document.getElementById('edit-mfg-unit-old').value = idx;
+            document.getElementById('edit-mfg-unit-new').value = unitName;
+            document.getElementById('modal-edit-mfg-unit').style.display = 'flex';
+        }
+
+        function saveEditMfgUnit(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('edit-mfg-unit-old').value, 10);
+            const oldName = db.mfgUnits[idx];
+            const newName = document.getElementById('edit-mfg-unit-new').value.trim();
+            if(oldName === undefined || !newName) return;
+            if(oldName !== newName && db.mfgUnits.includes(newName)) return alert('اسم الوحدة موجود مسبقاً!');
+
+            db.mfgUnits[idx] = newName;
+            db.products.forEach(p => { if(p.unit === oldName) p.unit = newName; });
+            db.rawMaterials.forEach(r => { if(r.mUnit === oldName) r.mUnit = newName; });
+            closeModal('modal-edit-mfg-unit');
+            saveDB();
+        }
+
+        function deleteMfgUnit(idx) {
+            const unitName = db.mfgUnits[idx];
+            if(unitName === undefined) return;
+            if(db.mfgUnits.length <= 1) return alert('لا يمكن حذف آخر وحدة تصنيع!');
+            const usedInPrd = db.products.filter(p => p.unit === unitName).length;
+            const usedInRm = db.rawMaterials.filter(r => r.mUnit === unitName).length;
+            if(usedInPrd > 0 || usedInRm > 0) {
+                return alert(`لا يمكن حذف الوحدة "${unitName}" لأنها مستخدمة في ${usedInPrd} منتج و ${usedInRm} مادة أولية.`);
+            }
+            if(confirm(`حذف وحدة التصنيع "${unitName}"؟`)) {
+                db.mfgUnits.splice(idx, 1);
                 saveDB();
             }
         }
@@ -1194,8 +1256,8 @@
             const prd = db.products.find(p => p.id === id); 
             document.getElementById('edit-prd-id').value = prd.id; 
             document.getElementById('edit-prd-name').value = prd.name; 
-            document.getElementById('edit-prd-unit').value = prd.unit || 'حبة'; 
-            document.getElementById('edit-prd-sell-unit').value = prd.sellUnit || prd.unit || 'حبة';
+            document.getElementById('edit-prd-unit').value = prd.unit || db.mfgUnits[0]; 
+            document.getElementById('edit-prd-sell-unit').value = prd.sellUnit || prd.unit || db.sellUnits[0];
             document.getElementById('edit-prd-sell-factor').value = prd.sellFactor || 1;
             document.getElementById('edit-prd-price').value = prd.sellPrice || 1; 
             document.getElementById('edit-recipe-container').innerHTML = ''; 
@@ -1394,6 +1456,17 @@
                     <td>
                         <button class="btn btn-warning btn-sm btn-action" onclick="openEditSellUnit('${u}')">تعديل</button>
                         <button class="btn btn-danger btn-sm btn-action" onclick="deleteSellUnit('${u}')">حذف</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // جدول إدارة وحدات التصنيع الخاصة
+            document.getElementById('table-mfg-units').innerHTML = db.mfgUnits.map((u, idx) => `
+                <tr>
+                    <td style="font-weight:bold;">${u}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm btn-action" onclick="openEditMfgUnit(${idx})">تعديل</button>
+                        <button class="btn btn-danger btn-sm btn-action" onclick="deleteMfgUnit(${idx})">حذف</button>
                     </td>
                 </tr>
             `).join('');
